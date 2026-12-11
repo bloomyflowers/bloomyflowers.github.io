@@ -1,0 +1,360 @@
+/* Bloomy — bouquet studio page (build.html) */
+(() => {
+  'use strict';
+  const D = window.BLOOMY;
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const money = n => `${Math.round(n).toLocaleString('he-IL')} ₪`;
+  const byId = Object.fromEntries(D.flowers.map(f => [f.id, f]));
+  const blank = () => Object.fromEntries(D.flowers.map(f => [f.id, 0]));
+  const wrapNames = { kraft: 'נייר קראפט', blush: 'ורוד עדין', white: 'לבן', clear: 'שקוף' };
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  const GA = false, GV = {}; // the giveaway ended; regular ordering only
+  const gaEnd = new Date(GV.ends || 0).getTime(), gaOpen = () => Date.now() < gaEnd;
+  const KEY = GA ? 'bloomy-builder-ga' : 'bloomy-builder';
+  const MAX = D.maxStems, CAP = GA ? (GV.maxValue || 150) : Infinity;
+  if (GA) document.body.classList.add('ga');
+  let counts = blank();
+  const saved = load(KEY, null);
+  if (saved) for (const k in saved) if (k in counts) counts[k] = Math.max(0, Math.min(60, saved[k] | 0));
+  let wrap = 'kraft'; try { const w = localStorage.getItem('bloomy-wrap'); if (wrapNames[w]) wrap = w; } catch (e) {}
+  let seed = 7, step = 0, lastAdded = null;
+  const history = [];
+
+  const quote = c => Object.entries(c).reduce((a, [id, n]) => a + (byId[id]?.rate || 0) * n, 0);
+  const stems = c => Object.values(c).reduce((a, b) => a + b, 0);
+  // giveaway: quietly keep the bouquet under the cap (most expensive blooms go first)
+  function trim(c) {
+    const r = { ...c }; let guard = 300;
+    while (quote(r) > CAP && guard--) {
+      const ids = Object.keys(r).filter(k => r[k] > 0).sort((a, b) => (r[b] > 1) - (r[a] > 1) || byId[b].rate - byId[a].rate);
+      if (!ids.length) break; r[ids[0]]--;
+    }
+    return r;
+  }
+  const full = () => { toast('הזר מלא. אפשר להוריד פרח כדי להחליף'); const el = document.getElementById('b-note'); if (el) { el.textContent = 'הזר מלא'; el.classList.add('ok'); } };
+  const unitTxt = (f, n) => f.unit === 'ענף' ? (n === 1 ? 'ענף אחד' : n + ' ענפים') : (n === 1 ? 'גבעול אחד' : n + ' גבעולים');
+  if (GA) counts = trim(counts);
+
+  /* ---------- toast ---------- */
+  let tt;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); }
+
+  /* ---------- flower images ---------- */
+  const leaf = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 58 C10 40 8 18 30 2 C52 18 50 40 30 58Z" fill="#5f8a4d"/><path d="M30 56 L30 6" stroke="#3f6b33" stroke-width="2" fill="none"/></svg>';
+  const pic = f => f.leaf ? leaf : `<img src="assets/flowers/${f.img}.webp" alt="" loading="lazy" draggable="false"${f.filter ? ` style="filter:${f.filter}"` : ''}>`;
+
+  /* ---------- tray ---------- */
+  const groups = [...new Set(D.flowers.map(f => f.group))];
+  let tab = groups[0];
+  $('#ftabs').innerHTML = groups.map(g => `<button type="button" class="chip small${g === tab ? ' on' : ''}" role="tab" aria-selected="${g === tab}" data-tab="${g}">${g}</button>`).join('');
+  $('#tray').innerHTML = D.flowers.map(f => `
+    <div class="b-flower" data-f="${f.id}" data-group="${f.group}">
+      <button type="button" class="b-add" data-step="1" aria-label="הוספת ${f.name}">${pic(f)}<span class="b-count" aria-hidden="true">0</span></button>
+      <strong>${f.name}</strong>
+      <div class="b-step"><button type="button" data-step="-1" aria-label="הפחתת ${f.name}">−</button><output>0</output><button type="button" data-step="1" aria-label="הוספת ${f.name}">+</button></div>
+    </div>`).join('');
+  function showTab(g) {
+    tab = g;
+    $$('#ftabs .chip').forEach(c => { c.classList.toggle('on', c.dataset.tab === g); c.setAttribute('aria-selected', String(c.dataset.tab === g)); });
+    $$('.b-flower').forEach(el => { el.hidden = el.dataset.group !== g; });
+    $('#tray').scrollTop = 0; $('#tray').scrollLeft = 0;
+  }
+  $('#ftabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+  showTab(tab);
+
+  $('#tray').addEventListener('click', e => {
+    const b = e.target.closest('[data-step]'); if (!b) return;
+    const id = b.closest('[data-f]').dataset.f, d = +b.dataset.step;
+    if (d > 0 && stems(counts) >= MAX) { toast(`עד ${MAX} גבעולים בזר`); return; }
+    if (d > 0 && quote(counts) + byId[id].rate > CAP) { full(); return; }
+    const n = Math.max(0, Math.min(60, counts[id] + d)); if (n === counts[id]) return;
+    const was = compatible(counts), next = { ...counts, [id]: n };
+    if (d > 0 && was && !compatible(next) && onlyPhoto) { toast(`ל${byId[id].name} אין תמונה בשילוב הזה. כבו את "רק פרחים עם תמונה" כדי להוסיף`); return; }
+    remember(); counts[id] = n; lastAdded = d > 0 ? id : null; update();
+    if (d > 0 && was && !compatible(counts)) toast(`הוספתם ${byId[id].name}. לשילוב הזה אין תמונה לדוגמה, ומוצג הזר שבחרתם`);
+  });
+
+  /* ---------- quick starts ---------- */
+  $('#presets').innerHTML = Object.entries(D.presets).map(([k, p]) => `<button type="button" class="chip small" data-preset="${k}">${p.label}</button>`).join('') +
+    '<button type="button" class="chip small surprise" id="b-surprise">הרכב אקראי</button>';
+  $('#presets').addEventListener('click', e => {
+    if (e.target.closest('#b-surprise')) { surprise(); return; }
+    const b = e.target.closest('[data-preset]'); if (!b) return;
+    remember(); counts = trim({ ...blank(), ...D.presets[b.dataset.preset].counts }); seed++; lastAdded = '*'; update();
+  });
+  function surprise() {
+    const keys = Object.keys(D.palettes), pal = D.palettes[keys[(Math.random() * keys.length) | 0]];
+    const c = blank();
+    pal.filter(id => !byId[id].filler).sort(() => Math.random() - .5).slice(0, 2 + (Math.random() * 2 | 0))
+      .forEach((id, i) => { c[id] = (i ? 2 : 4) + (Math.random() * 3 | 0); });
+    if (pal.includes('gypsophila')) c.gypsophila = 2 + (Math.random() * 2 | 0);
+    if (pal.includes('greenery')) c.greenery = 2;
+    remember(); counts = trim(c); seed++; lastAdded = '*'; update();
+  }
+
+  /* ---------- tools ---------- */
+  function remember() { history.push({ ...counts }); if (history.length > 40) history.shift(); }
+  $('#b-undo').addEventListener('click', () => { if (history.length) { counts = history.pop(); update(); } });
+  $('#b-shuffle').addEventListener('click', () => { seed++; draw(); });
+  $('#b-clear').addEventListener('click', () => { if (!stems(counts)) return; remember(); counts = blank(); update(); toast('הזר נוקה. אפשר לבטל'); });
+
+  /* ---------- wrap ---------- */
+  $$('[name=wrap]').forEach(r => {
+    r.checked = r.value === wrap;
+    r.addEventListener('change', () => { wrap = r.value; try { localStorage.setItem('bloomy-wrap', wrap); } catch (e) {} draw(); summary(); });
+  });
+
+  /* ---------- steps ---------- */
+  const nextLabels = GA ? ['לבחירת עטיפה', 'למי הזר?', 'שליחה בוואטסאפ'] : ['לבחירת עטיפה', 'לסיום', 'שליחת הזר בוואטסאפ'];
+  const enough = () => GA ? stems(counts) >= (GV.minStems || 5) : quote(counts) >= D.customMinimum;
+  function go(n) {
+    if (n > 0 && !enough()) {
+      note(true);
+      toast(GA ? `בחרו לפחות ${GV.minStems || 5} גבעולים כדי להמשיך` : `הוסיפו עוד פרחים ב־${D.customMinimum - quote(counts)} ₪ כדי להמשיך`);
+      n = 0;
+    }
+    step = n;
+    $$('.b-pane').forEach(p => { p.hidden = +p.dataset.pane !== n; });
+    $$('.b-steps [data-go]').forEach(b => { const on = +b.dataset.go === n; b.classList.toggle('on', on); b.classList.toggle('done', +b.dataset.go < n); b.setAttribute('aria-selected', String(on)); });
+    $('#b-prev').hidden = n === 0;
+    $('#b-next span').textContent = nextLabels[n];
+    $('#b-next i').textContent = n === 2 ? '' : '←';
+    if (n === 2) summary();
+  }
+  $('.b-steps').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
+  $('#b-prev').addEventListener('click', () => go(step - 1));
+  $('#b-next').addEventListener('click', () => { if (step < 2) go(step + 1); else sendOrder(); });
+
+  /* ---------- summary & cart ---------- */
+  function summary() {
+    const rows = D.flowers.filter(f => counts[f.id]).map(f => `<li><span class="b-sum-pic">${pic(f)}</span><span>${f.name}</span><b>${unitTxt(f, counts[f.id])}</b></li>`);
+    rows.push(`<li><span class="b-sum-pic"><i class="wk ${wrap}"></i></span><span>עטיפה</span><b>${wrapNames[wrap]}</b></li>`);
+    if (!GA) rows.push(`<li class="total"><span></span><span>מחיר הזר</span><b>${money(quote(counts))}</b></li>`);
+    $('#summary').innerHTML = rows.join('');
+  }
+  function sendOrder() {
+    const total = quote(counts); if (total < D.customMinimum) { go(0); return; }
+    const note = ($('#o-note')?.value || '').trim();
+    const lines = ['היי Bloomy, אשמח להזמין זר בבנייה עצמית:', '',
+      ...D.flowers.filter(f => counts[f.id]).map(f => `• ${f.name}: ${unitTxt(f, counts[f.id])}`),
+      `• עטיפה: ${wrapNames[wrap]}`, '', `מחיר הזר המשוער: ${total} ₪`,
+      ...(note ? ['', `הערות: ${note}`] : []), '', 'אשמח לתאם תאריך ומשלוח.'];
+    location.href = `https://wa.me/${D.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
+  }
+
+
+  /* ---------- realistic example photo (assets/bouquets/{style}-{size}-{wrap}.webp) ----------
+     A photo is shown only when it honestly matches the selection: every chosen flower appears in
+     that photo, the photo's main flowers were all chosen, and the stem count fits its size. */
+  const SETS = {
+    pink:  { need: ['gerbera', 'rose', 'carnation'], may: [] },
+    red:   { need: ['rose-red'], may: ['carnation-red'] },
+    white: { need: ['lisianthus-white', 'rose-white'], may: ['lily'] },
+    sunny: { need: ['sunflower', 'gerbera-yellow', 'rose-orange'], may: ['lily'] },
+    mix:   { need: ['lily-pink', 'rose-orange', 'gerbera-yellow'], may: ['lisianthus-pink', 'carnation-wine', 'carnation', 'gerbera'] }
+  };
+  const FILL = ['gypsophila', 'greenery'];
+  // flowers you can actually see in each example photo (counted by hand; gypsophila and greenery not counted)
+  // order per size: kraft, blush, white, clear
+  const SEEN = {
+    pink:  { s: [8, 9, 7, 8],      m: [11, 12, 11, 10],  l: [20, 20, 14, 12] },
+    red:   { s: [5, 6, 6, 6],      m: [8, 8, 7, 9],      l: [16, 14, 16, 14] },
+    white: { s: [10, 11, 12, 9],   m: [13, 14, 12, 16],  l: [22, 19, 21, 18] },
+    sunny: { s: [10, 12, 11, 13],  m: [15, 16, 17, 16],  l: [22, 24, 20, 22] },
+    mix:   { s: [12, 13, 13, 11],  m: [16, 18, 18, 18],  l: [24, 24, 22, 20] }
+  };
+  const WRAPS = ['kraft', 'blush', 'white', 'clear'];
+  const bloomsOf = c => D.flowers.filter(f => !FILL.includes(f.id)).reduce((t, f) => t + (c[f.id] || 0), 0);
+  const tol = n => Math.max(3, Math.round(n * .3));
+  let shownSeen = 0;
+  // returns the photo key only when the photo honestly matches: same kinds of flowers and a similar number of them
+  function photoKey(c = counts) {
+    const chosen = D.flowers.filter(f => c[f.id] > 0).map(f => f.id);
+    const m = bloomsOf(c);
+    if (!m || !c.gypsophila) return null;
+    for (const [style, set] of Object.entries(SETS)) {
+      const ok = [...set.need, ...set.may, ...FILL];
+      if (!chosen.every(id => ok.includes(id))) continue;
+      if (!set.need.every(id => c[id] > 0)) continue;
+      const fair = m / (set.need.length + 1);           // each main flower needs a fair share
+      if (set.need.length > 1 && !set.need.every(id => c[id] >= Math.max(1, fair * .5))) continue;
+      const wi = WRAPS.indexOf(wrap);
+      let best = null;
+      for (const size of ['s', 'm', 'l']) { const n = SEEN[style][size][wi], d = Math.abs(n - m); if (d <= tol(n) && (!best || d < best.d)) best = { size, n, d }; }
+      if (!best) return null;
+      if (c === counts) shownSeen = best.n;
+      return `${style}-${best.size}-${wrap}`;
+    }
+    return null;
+  }
+  // the kinds of flowers you can see in each example photo (checked by eye, with exceptions)
+  const KINDS = {
+    pink:  'גרברות ורודות, ורדים ורודים וציפורנים ורודים',
+    red:   'ורדים אדומים וציפורנים אדומים',
+    white: 'ליזיאנטוס לבן, ורדים לבנים וניצני שושן',
+    sunny: 'חמניות, גרברות צהובות, ורדים כתומים וניצני שושן',
+    mix:   'לילי ורוד, ורדים כתומים, גרברות צהובות, ציפורנים ורוד כהה וליזיאנטוס ורוד'
+  };
+  const KIND_EXCEPT = { 'red-m-white': 'ורדים אדומים בלבד' };
+  const FILLERS = { pink: 'גיבסנית ואקליפטוס', red: 'גיבסנית וירק', white: 'גיבסנית וירק', sunny: 'גיבסנית וירק', mix: 'גיבסנית וירק' };
+  const kindsOf = key => KIND_EXCEPT[key] || KINDS[key.split('-')[0]];
+  const fillOf = key => FILLERS[key.split('-')[0]];
+  const seenOf = key => { const [st, sz, w] = key.split('-'); return SEEN[st][sz][WRAPS.indexOf(w)]; };
+  const allowed = set => [...set.need, ...set.may, ...FILL];
+  // can this selection still become a bouquet we have a photo of?
+  const compatible = c => Object.values(SETS).some(set => D.flowers.every(f => !c[f.id] || allowed(set).includes(f.id)));
+  // closest bouquet that has a photo: fewest stems added/removed
+  function closest(c) {
+    let best = null;
+    for (const set of Object.values(SETS)) {
+      const ok = allowed(set), t = blank();
+      for (const id of ok) t[id] = c[id] || 0;
+      for (let guard = 0; guard < 40; guard++) {
+        const blooms = ok.filter(id => !FILL.includes(id)).reduce((a, id) => a + t[id], 0);
+        const want = Math.max(1, Math.ceil(blooms / (set.need.length + 1) * .5), blooms ? 0 : 3);
+        const low = set.need.find(id => t[id] < (set.need.length > 1 ? want : 1));
+        if (!low) break; t[low]++;
+      }
+      if (!t.gypsophila) t.gypsophila = 2;
+      const style = Object.keys(SETS).find(k => SETS[k] === set), wi = WRAPS.indexOf(wrap);
+      const mains = ok.filter(id => !FILL.includes(id));
+      const target = ['s', 'm', 'l'].map(z => SEEN[style][z][wi]).sort((x, y) => Math.abs(x - bloomsOf(t)) - Math.abs(y - bloomsOf(t)))[0];
+      for (let guard = 0; guard < 80 && bloomsOf(t) < target - 1; guard++) { const id = set.need.slice().sort((x, y) => t[x] - t[y])[0]; t[id]++; }
+      for (let guard = 0; guard < 80 && bloomsOf(t) > target + 1; guard++) { const id = mains.filter(k => t[k] > 1).sort((x, y) => t[y] - t[x])[0]; if (!id) break; t[id]--; }
+      if (!photoKey(t)) continue;
+      const cost = D.flowers.reduce((a, f) => a + Math.abs((t[f.id] || 0) - (c[f.id] || 0)), 0);
+      if (!best || cost < best.cost) best = { counts: t, cost };
+    }
+    return best;
+  }
+  const list = c => D.flowers.filter(f => c[f.id] > 0).map(f => `<span>${f.name} <b>×${c[f.id]}</b></span>`).join('');
+  let sim = null;
+  function matchCard() {
+    const el = $('#b-match'), n = stems(counts), key = photoKey();
+    el.hidden = !n;
+    if (!n) return;
+    el.classList.toggle('ok', !!key);
+    if (key) {
+      const seen = seenOf(key), mine = bloomsOf(counts);
+      el.innerHTML = `<img src="assets/bouquets/${key}.webp" alt="">
+        <div><strong>יש לנו תמונה דומה לזר הזה</strong><p class="b-m-list">${list(counts)}</p>
+        <p class="b-m-count"><span>בתמונה לדוגמה: <b>כ־${seen} פרחים</b></span><span>בזר שלכם: <b>${mine} פרחים</b></span></p>
+        <p class="b-m-kinds">בתמונה: ${kindsOf(key)}, עם ${fillOf(key)}.</p>
+        <small>לא כולל גיבסנית וירק. התמונה להמחשה, והזר שלכם יורכב בדיוק מהכמות שבחרתם.</small></div>`;
+      sim = null; return;
+    }
+    sim = closest(counts);
+    const add = [], del = [];
+    if (sim) for (const f of D.flowers) { const d = (sim.counts[f.id] || 0) - counts[f.id]; if (d > 0) add.push(`${f.name} ×${d}`); if (d < 0) del.push(`${f.name} ×${-d}`); }
+    el.innerHTML = `<div class="b-m-mine"><strong>בזר שלכם יש ${n} גבעולים:</strong><p class="b-m-list">${list(counts)}</p>
+        <small>לשילוב הזה אין תמונה לדוגמה, אז על המסך מוצג בדיוק מה שבחרתם.</small></div>` +
+      (sim ? `<div class="b-m-sim"><img src="assets/bouquets/${photoKey(sim.counts)}.webp" alt="זר דומה">
+        <div><strong>זר דומה שיש לו תמונה</strong><p class="b-m-seen">בתמונה כ־${seenOf(photoKey(sim.counts))} פרחים · בזר המוצע ${bloomsOf(sim.counts)}</p><p class="b-m-kinds">בתמונה: ${kindsOf(photoKey(sim.counts))}</p>
+        ${add.length ? `<p><em>מוסיפים:</em> ${add.join(', ')}</p>` : ''}${del.length ? `<p><em>מורידים:</em> ${del.join(', ')}</p>` : ''}
+        <button type="button" class="b-m-go" id="b-m-go">לעבור לזר הדומה · ${money(quote(sim.counts))}</button></div></div>` : '');
+  }
+  $('#b-nophoto').addEventListener('click', () => { const m = $('#b-match'); m.scrollIntoView({ behavior: 'smooth', block: 'end' }); m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); });
+  $('#b-match').addEventListener('click', e => {
+    if (!e.target.closest('#b-m-go') || !sim) return;
+    remember(); counts = trim({ ...blank(), ...sim.counts }); seed++; lastAdded = '*'; view = 'photo'; update();
+    toast('עברתם לזר הדומה. אפשר לבטל');
+  });
+  // "only flowers we have photos for": mark flowers that would leave the photo range
+  let onlyPhoto = load('bloomy-only-photo', false);
+  $('#b-only').setAttribute('aria-pressed', String(onlyPhoto));
+  $('#b-only').addEventListener('click', () => { onlyPhoto = !onlyPhoto; save('bloomy-only-photo', onlyPhoto); $('#b-only').setAttribute('aria-pressed', String(onlyPhoto)); update(); });
+  function markTray() {
+    const now = compatible(counts);
+    $$('.b-flower').forEach(el => {
+      const id = el.dataset.f, c = { ...counts, [id]: counts[id] + 1 };
+      const off = now && !compatible(c);
+      el.classList.toggle('nophoto', off);
+      el.classList.toggle('locked', off && onlyPhoto);
+    });
+  }
+
+  let view = 'photo';
+  function photo() {
+    const key = photoKey(), has = stems(counts) > 0, can = has && !!key;
+    const show = view === 'photo' && can;
+    if (key) {
+      const src = `assets/bouquets/${key}.webp`, img = $('#b-photo-img');
+      if (img.getAttribute('src') !== src) img.src = src;
+      $('#b-sum-photo').src = src;
+    }
+    $('#b-sum-photo').hidden = !key;
+    if (key) {
+      const seen = seenOf(key), mine = bloomsOf(counts);
+      $('#b-photo-count').innerHTML = `בתמונה: כ־${seen} פרחים<span>בזר שלכם: ${mine}</span>`;
+      $('#b-sum-count').textContent = `בתמונה לדוגמה כ־${seen} פרחים: ${kindsOf(key)}, עם ${fillOf(key)}. בזר שלכם ${mine} פרחים, וזה מה שתקבלו.`;
+      $('#b-photo-kinds').textContent = `בתמונה: ${kindsOf(key)}, עם ${fillOf(key)}. הזר שלכם יורכב בדיוק מהפרחים ומהכמות שבחרתם.`;
+    }
+    $('#b-sum-count').hidden = !key;
+    $('#b-photo').hidden = !show;
+    $('#stage').classList.toggle('mini', show);
+    $('.b-tools').style.visibility = show ? 'hidden' : '';
+    const tab = $('.b-view [data-view="photo"]');
+    tab.disabled = !can;
+    $$('.b-view [data-view]').forEach(x => { const on = (x.dataset.view === 'photo') === show; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+    $('#b-nophoto').hidden = !has || can;
+  }
+  $('#bq3').addEventListener('click', () => {
+    if ($('#stage').classList.contains('mini')) $('.b-view [data-view="compose"]').click();
+  });
+  $('.b-view').addEventListener('click', e => {
+    const b = e.target.closest('[data-view]'); if (!b) return;
+    if (b.disabled) return;
+    view = b.dataset.view;
+    photo();
+  });
+
+  /* ---------- drawing ---------- */
+  function draw() {
+    const list = [];
+    for (const f of D.flowers) for (let i = 0; i < counts[f.id]; i++) list.push({ key: f.id + '#' + i, id: f.id });
+    $('#stage-empty').hidden = !!list.length;
+    photo();
+    if (window.Bouquet2D) { window.Bouquet2D.wrap(wrap); window.Bouquet2D.render(counts, seed, lastAdded); lastAdded = null; return; }
+    // no WebGL: a simple picture collage of the chosen flowers
+    const fb = $('#b-fallback'); fb.hidden = false;
+    fb.innerHTML = list.slice(0, 40).map((x, i) => `<span style="--i:${i}">${pic(byId[x.id])}</span>`).join('');
+  }
+  function note(warn) {
+    const total = quote(counts), el = $('#b-note');
+    if (GA) {
+      const n = stems(counts), min = GV.minStems || 5;
+      const isFull = D.flowers.every(f => quote(counts) + f.rate > CAP);
+      el.textContent = n < min ? `בחרו לפחות ${min} גבעולים` : isFull ? 'הזר מלא 💐' : `✓ ${n} גבעולים בזר`;
+      el.classList.toggle('ok', n >= min); el.classList.toggle('warn', !!warn && n < min);
+      return;
+    }
+    el.textContent = !stems(counts) ? 'מינימום 50 ₪ לזר' : total >= D.customMinimum ? '✓ הגעתם למינימום' : `עוד ${D.customMinimum - total} ₪ למינימום`;
+    el.classList.toggle('ok', total >= D.customMinimum);
+    el.classList.toggle('warn', !!warn && total < D.customMinimum);
+  }
+  function update() {
+    save(KEY, counts);
+    const total = quote(counts), n = stems(counts);
+    const pe = $('#b-price'), before = pe.textContent; pe.textContent = money(total);
+    if (before !== pe.textContent) { pe.classList.remove('bump'); void pe.offsetWidth; pe.classList.add('bump'); }
+    $('#b-stems').textContent = n === 1 ? 'גבעול אחד' : `${n} גבעולים`;
+    $('#b-undo').disabled = !history.length;
+    $$('.b-flower').forEach(el => {
+      const q = counts[el.dataset.f];
+      el.classList.toggle('has', q > 0);
+      el.querySelector('output').textContent = q;
+      el.querySelector('.b-count').textContent = q;
+    });
+    $$('#ftabs .chip').forEach(c => { const k = D.flowers.filter(f => f.group === c.dataset.tab).reduce((a, f) => a + counts[f.id], 0); c.dataset.n = k || ''; });
+    note();
+    matchCard();
+    markTray();
+    draw();
+    if (step === 2) summary();
+  }
+
+  update();
+  go(0);
+})();

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>בנייה עצמית · Bloomy</title>
+<meta name="description" content="בוחרים פרחים ועטיפה, רואים איך הזר ייראה, ושולחים הזמנה בוואטסאפ.">
+<meta name="theme-color" content="#fdeef1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%232f3a33'/%3E%3Ctext x='50' y='68' font-size='54' text-anchor='middle' fill='%23f7f4ef' font-family='Georgia'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=30">
+<link rel="stylesheet" href="css/build.css?v=30">
+<link rel="stylesheet" href="css/studio-calm.css?v=33">
+<link rel="stylesheet" href="css/motion.css?v=1">
+<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("mo")</script>
+</head>
+<body class="bpage">
+
+<header class="b-top">
+  <a class="b-back-link" href="./">→ לכל הזרים</a>
+  <a class="logo" href="./">Bloomy</a>
+  <span class="b-social"><a class="b-ig" href="https://www.instagram.com/bloomy_flowers33/" target="_blank" rel="noopener" aria-label="אינסטגרם"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a><a class="b-wa" href="https://wa.me/972504554781" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7a.6.6 0 0 0 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.4 6.4 0 0 0 1.3 3.4 14.7 14.7 0 0 0 5.7 5c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.2-.3-.3-.6-.4Z"/></svg><span>וואטסאפ</span></a></span>
+</header>
+
+
+<main class="b-app">
+  <!-- the bouquet -->
+  <section class="b-stage" id="stage" aria-label="הזר שלכם">
+    <div class="b-view" role="tablist" aria-label="תצוגה">
+      <button type="button" role="tab" class="on" data-view="photo" aria-selected="true">איך זה ייראה</button>
+      <button type="button" role="tab" data-view="compose" aria-selected="false">הפרחים שבחרתם</button>
+    </div>
+    <p class="b-nophoto" id="b-nophoto" hidden>אין תמונה מדויקת לשילוב הזה, מוצג הזר שבחרתם. <u class="nl">לזר דומה עם תמונה</u></p>
+    <figure class="b-photo" id="b-photo">
+      <div class="b-photo-box"><img id="b-photo-img" alt="דוגמה לזר בסגנון שבחרתם" width="720" height="960"><span class="b-photo-count" id="b-photo-count"></span></div>
+      <figcaption id="b-photo-kinds">תמונה לדוגמה. הזר יורכב בדיוק מהפרחים ומהכמות שבחרתם.</figcaption>
+    </figure>
+    <div class="b-price">
+      <strong id="b-price">0 ₪</strong>
+      <small id="b-stems">0 גבעולים</small>
+    </div>
+        <div class="bq3" id="bq3" data-wrap="kraft">
+          <div class="bq-scene" id="bq-scene">
+            <svg class="wrap-back" id="wrap-back" viewBox="0 0 400 440" aria-hidden="true">
+              <defs>
+                <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .22"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/><feBlend in="SourceGraphic" mode="multiply"/></filter>
+                <linearGradient id="wb1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--p3)"/><stop offset=".5" style="stop-color:var(--p1)"/><stop offset="1" style="stop-color:var(--p3)"/></linearGradient>
+                <linearGradient id="wb2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--t1)"/><stop offset="1" style="stop-color:var(--t2)"/></linearGradient>
+              </defs>
+              <path class="tissue" d="M16 172 C46 122 84 142 112 106 C150 70 176 96 200 80 C226 96 252 70 290 106 C318 142 356 122 384 172 L224 352 L176 352 Z" fill="url(#wb2)"/>
+              <path class="paper" d="M44 158 Q200 104 356 158 L222 352 L178 352 Z" fill="url(#wb1)" filter="url(#grain)"/>
+            </svg>
+            <div class="bq-heads" id="bq-heads"></div>
+            <svg class="wrap-front" id="wrap-front" viewBox="0 0 400 440" aria-hidden="true">
+              <defs>
+                <linearGradient id="wfl" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" style="stop-color:var(--p2)"/><stop offset=".55" style="stop-color:var(--p1)"/><stop offset="1" style="stop-color:var(--p3)"/></linearGradient>
+                <linearGradient id="wfr" x1="1" y1="0" x2="0" y2=".3"><stop offset="0" style="stop-color:var(--p3)"/><stop offset=".6" style="stop-color:var(--p1)"/><stop offset="1" style="stop-color:var(--p2)"/></linearGradient>
+                <linearGradient id="rib" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--r1)"/><stop offset=".45" style="stop-color:var(--r2)"/><stop offset="1" style="stop-color:var(--r3)"/></linearGradient>
+                <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+              </defs>
+              <g id="bq-stems"></g>
+              <path class="paper" d="M22 212 Q105 262 214 274 L213 354 L183 352 Z" fill="url(#wfl)" filter="url(#grain)"/>
+              <path class="paper" d="M378 206 Q300 258 186 280 L217 352 L187 354 Z" fill="url(#wfr)" filter="url(#grain)"/>
+              <path class="fold" d="M70 232 L192 350 M330 230 L208 350 M140 258 L198 350" style="stroke:var(--p3)" stroke-width="1.2" fill="none" opacity=".55"/>
+              <path class="edge" d="M22 212 Q105 262 214 274 M378 206 Q300 258 186 280" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/>
+              <path class="sheen" d="M90 238 L196 346 L206 346 L120 246Z M300 236 L204 346 L212 346 L318 232Z" fill="url(#sheen)"/>
+              <g class="ribbon">
+                <path d="M174 340 Q200 347 226 340 L227 352 Q200 359 173 352Z" fill="url(#rib)"/>
+                <path d="M197 352 C192 372 186 392 179 412 L184 414 C191 394 198 374 202 354Z M203 352 C208 372 214 392 221 412 L216 414 C209 394 202 374 198 354Z" fill="url(#rib)"/>
+                <path d="M195 346 Q200 341 205 346 Q200 351 195 346Z" style="fill:var(--r3)"/>
+              </g>
+            </svg>
+          </div>
+          <div class="bq-shadow" aria-hidden="true"></div>
+        </div>
+    <p class="b-empty" id="stage-empty">בחרו פרחים כדי להתחיל</p>
+    <div class="b-tools">
+      <button type="button" class="b-tool" id="b-undo" aria-label="ביטול הפעולה האחרונה" disabled>ביטול</button>
+      <button type="button" class="b-tool" id="b-shuffle" aria-label="סידור מחדש">סידור</button>
+      <button type="button" class="b-tool" id="b-clear" aria-label="ניקוי הזר">ניקוי</button>
+    </div>
+    
+  </section>
+
+  <!-- the controls -->
+  <section class="b-panel">
+    <nav class="b-steps" role="tablist" aria-label="שלבים">
+      <button type="button" role="tab" class="on" data-go="0" aria-selected="true"><span>1</span>פרחים</button>
+      <button type="button" role="tab" data-go="1" aria-selected="false"><span>2</span>עטיפה</button>
+      <button type="button" role="tab" data-go="2" aria-selected="false"><span>3</span>סיום</button>
+    </nav>
+
+    <div class="b-pane" data-pane="0">
+      <div class="b-quick">
+        <span>התחלה מהירה:</span>
+        <div class="b-scroll" id="presets"></div>
+      </div>
+      <div class="b-match" id="b-match" hidden aria-live="polite"></div>
+      <button type="button" class="b-only" id="b-only" aria-pressed="false"><span class="sw" aria-hidden="true"></span>רק פרחים שיש להם תמונה</button>
+      <div class="b-tabs b-scroll" id="ftabs" role="tablist" aria-label="סוגי פרחים"></div>
+      <div class="b-tray" id="tray"></div>
+    </div>
+
+    <div class="b-pane" data-pane="1" hidden>
+      <p class="b-lead">באיזו עטיפה לעטוף?</p>
+      <div class="b-wraps" role="radiogroup" aria-label="עטיפה">
+        <label><input type="radio" name="wrap" value="kraft"><span><i class="wk kraft"></i><b>נייר קראפט</b><small>חם וטבעי</small></span></label>
+        <label><input type="radio" name="wrap" value="blush"><span><i class="wk blush"></i><b>ורוד עדין</b><small>רך ורומנטי</small></span></label>
+        <label><input type="radio" name="wrap" value="white"><span><i class="wk white"></i><b>לבן</b><small>נקי ואלגנטי</small></span></label>
+        <label><input type="radio" name="wrap" value="clear"><span><i class="wk clear"></i><b>שקוף</b><small>רואים כל פרח</small></span></label>
+      </div>
+    </div>
+
+    <div class="b-pane" data-pane="2" hidden>
+      <p class="b-lead">הזר שלכם</p>
+      <img class="b-sum-photo" id="b-sum-photo" alt="דוגמה לזר בסגנון שבחרתם" width="720" height="960">
+      <p class="b-sum-count" id="b-sum-count" hidden></p>
+      <ul class="b-summary" id="summary"></ul>
+      <label class="b-field">הערות או ברכה לכרטיס <small>(לא חובה)</small>
+        <textarea id="o-note" rows="3" maxlength="300" placeholder="למשל: ליום הולדת, משלוח ביום שישי בבוקר"></textarea>
+      </label>
+      <p class="fine">ההדמיה מראה את ההרכב שבחרתם, לא את הזר המדויק. התאריך, המשלוח והמחיר הסופי יתואמו איתכם בוואטסאפ. מינימום 50 ₪ לזר, לפני משלוח.</p>
+    </div>
+
+    <footer class="b-foot">
+      <p class="b-note" id="b-note" aria-live="polite"></p>
+      <div class="b-foot-row">
+        <button type="button" class="btn btn-ghost sm" id="b-prev" hidden><span>→</span></button>
+        <button type="button" class="btn btn-solid grow" id="b-next"><span>לבחירת עטיפה</span><i>←</i></button>
+      </div>
+    </footer>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/data.js?v=30"></script>
+<script src="js/bouquet2d.js?v=30"></script>
+<script src="js/build.js?v=31"></script>
+<script src="js/motion.js?v=1"></script>
+</body>
+</html>
