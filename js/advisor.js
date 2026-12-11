@@ -7,7 +7,7 @@
   'use strict';
   const D = window.BLOOMY;
   if (!D) return;
-  const API = ''; // the Cloudflare Worker that holds the Gemini key (worker/bloomy-ai.js). Empty = chat hidden.
+  const API = 'https://bloomy-ai.dorbd4444-dc4.workers.dev/'; // the Cloudflare Worker that holds the Gemini key (worker/bloomy-ai.js). Empty = chat hidden.
   if (!API) { document.querySelectorAll('[data-ai-open]').forEach(el => (el.closest('.ai-entry') || el).hidden = true); return; }
   const MAX_TURNS = 14; // per visit, keeps one visitor from using up the free quota
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -125,7 +125,8 @@
     turns++; try { sessionStorage.setItem('bloomy-ai-turns', turns); } catch (e) {}
     count('ai-message', 'עוזרת AI: הודעה');
     const typing = bubble('bot typing', '<i></i><i></i><i></i>');
-    const raw = await ask();
+    let raw = await ask();
+    if (!raw) { await new Promise(res => setTimeout(res, 1500)); raw = await ask(); } // one quiet retry
     typing.remove();
     if (!raw) { history.pop(); fallback('אני עמוסה כרגע ולא מצליחה לענות 🙈 אפשר לנסות שוב עוד רגע, או לשאול אותנו ישר בוואטסאפ.'); busy = false; return; }
     history.push({ role: 'model', parts: [{ text: raw }] });
